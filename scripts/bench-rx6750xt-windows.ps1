@@ -51,7 +51,7 @@ function Invoke-Case([string]$Fsr, [int]$RunNumber) {
   $psi.Environment['VICTORY_BVH_BUILDER'] = '0'
   $psi.Environment['VICTORY_FIDELITYFX_FRAMEGEN'] = '0'
   $psi.Environment['VICTORY_CARD_PULL'] = '0'
-  $psi.Environment['VICTORY_GAME_DIR'] = $env:VICTORY_GAME_DIR
+  if ($env:VICTORY_GAME_DIR) { $psi.Environment['VICTORY_GAME_DIR'] = $env:VICTORY_GAME_DIR }
   $psi.Environment['VICTORY_LOG_DIR'] = $logDir
 
   $process = [System.Diagnostics.Process]::new()
