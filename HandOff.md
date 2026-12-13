@@ -23,9 +23,14 @@ Montar e executar uma arquitetura específica para **AMD RDNA 2 (12 GB VRAM)** n
 - **Runtime escolhido e instalado:** **`iceboerg00/larp-amd` `amd-4.7.3`** (release oficial de 13/12/2026), extraído no NVMe em `JogosWin\outros\GTA6\larp-amd\`.
 - **Dump organizado no NVMe:** `game_scarlett_master.exe` movido para dentro de `JogosWin\outros\GTA6\GTA6.Xbox.v1.0.2.1-CYBERLEEK\` (junto a `levels.rpf`, `audio.rpf`, `gameos.xvd` e `MicrosoftGame.Config`).
 - **Configuração e automação aplicadas para RX 6750 XT:**
-  - `data\7952987A\settings.ini`: `1920x1080`, `borderless = on`, `frame_rate = 60`, `language = pt-BR`, `upscaler = fsr`, `upscaler_mode = quality`, `texture_detail = full`, `frame_generation = off`, `antilag2 = on`, `motion_blur = off`.
+  - `data\7952987A\settings.ini`: `1920x1080`, `borderless = on`, `frame_rate = 60`, `language = pt-BR`, `upscaler = fsr`, `upscaler_mode = performance` (ajustado via `F10`), `texture_detail = full`, `frame_generation = 2x` (`FSR 3.1.6` via `F10`), `antilag2 = on`, `motion_blur = off`.
   - `launcher.ini`: perfil Xbox Series X (`x`), `perf_overlay = small`, `defer_lists = on`, `list_priority = above`, `unpack_threads = 6` (6C/12T), `cache_dir = default` (fica no próprio NVMe em `larp-amd\cache\`).
-  - `options.ini`: `pipeline_wait = 8` (reduz micro-engasgos ao dirigir), `gpu_debug = on`, `heap_first_lane = default`, `heap_nonuniform = default`, `no_live_quads = default`, `fg_proxy = off`, `record_priority = on`.
+  - `options.ini`: `pipeline_wait = 8` (reduz micro-engasgos ao dirigir), `gpu_debug = on`, `heap_first_lane = default`, `heap_nonuniform = default`, `no_live_quads = default`, `fg_proxy = off`, `record_priority = on`, `join_wake = on`.
+  - **Windows / Adrenalin / Atalho:**
+    - `pagefile.sys` movido de `D:` (HDD) para `E:\pagefile.sys` (NVMe `JogosWin`, `28672–32768 MB`), elevando o *commit limit* para **`59,8 GB`**.
+    - Perfil `bin\larp.exe` no AMD Adrenalin com `AFMF 2.1`, `RSR`, `FSR Upscaling` e `Anti-Lag` desativados.
+    - Primeira compilação de shaders concluída (`60.619` + `22.866` pipelines); mundo aberto (missão de barco) validado a **`28 (55) fps`** sem erros no `play.log` (logs salvos em `docs/sessions/2026-12-13/`).
+    - Atalho criado na Área de Trabalho: `GTA VI (RX 6750 XT).lnk`.
   - **Scripts 1-clique criados em `larp-amd\`:**
     - `Play-RX6750XT.cmd`: resolve dinamicamente o caminho absoluto Windows de `..\GTA6.Xbox.v1.0.2.1-CYBERLEEK` em `game-dir.txt` e inicia `series-x.cmd`.
     - `Launcher-RX6750XT.cmd`: atualiza `game-dir.txt` e abre `launcher.cmd` (GUI).
