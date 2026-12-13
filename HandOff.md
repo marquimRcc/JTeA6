@@ -1,6 +1,6 @@
 # HandOff — Arquitetura e Plano AMD (RX 6750 XT 12 GB / Full HD)
 
-**Data:** 2026-12-12 | **Workspace:** `C:\Users\marcos\Documents\JTeA6` | **Fork:** `https://github.com/marquimRcc/JTeA6` (`main` @ `53070ae`)
+**Data:** 2026-12-13 | **Workspace:** `C:\Users\marcos\Documents\JTeA6` | **Fork:** `https://github.com/marquimRcc/JTeA6` (`main` @ `53070ae`)
 
 ---
 
@@ -12,69 +12,77 @@ Montar e executar uma arquitetura específica para **AMD RDNA 2 (12 GB VRAM)** n
 - **CPU:** Intel Core i5-12400F (6 núcleos / 12 threads, AVX2)
 - **RAM:** 31,83 GB DDR4 (`B660M GAMING X DDR4`)
 - **GPU:** AMD Radeon RX 6750 XT (12 GB GDDR6, RDNA 2, driver `32.0.21045.29003`)
-- **Armazenamento:** `C:` com apenas `35,2 GB` livres; `D:` (`677,7 GB` livres) e `G:` (`245,7 GB` livres)
+- **Armazenamento:**
+  - `C:` com pouco espaço livre (não usar para dump nem cache de shaders).
+  - NVMe `JogosWin` (`outros\GTA6\`, `~133 GB` livres): **local escolhido** para o dump + `larp-amd` (`cache\` e `data\`).
+  - HDD `ArquivosTB` (`Jogos\outros\GTA.6.Recomp-InsaneRamZes\`): mantido apenas como backup (HDD lento para streaming DirectStorage).
 
 ---
 
 ## 02. Em que pé está
-- **Repositório local:** clonado em `C:\Users\marcos\Documents\JTeA6` (`origin` → `marquimRcc/JTeA6`).
-- **Base recomendada hoje (12/12/2026, PortWatch Lab):**
-  - **`larpcity/larp` (`LarpCity`):** média AMD **30,3 FPS** (98 relatos), **10,0 GB VRAM**, `0,66 crashes/h`.
-  - **`iceboerg00/larp-amd`:** média AMD **27,3 FPS** (179 relatos), **11,0 GB VRAM**, `0,71 crashes/h`, com relato ativo sem crashes na **RX 6750 XT + Windows 11** (Issue #595).
-- **Toolchain local:** `git` instalado; `rustc`/`cargo` e Visual Studio Build Tools **não instalados** (pronto para usar release pré-compilada, ou instalar Rust `1.98.1` caso vá compilar).
+- **Runtime escolhido e instalado:** **`iceboerg00/larp-amd` `amd-4.7.3`** (release oficial de 13/12/2026), extraído no NVMe em `JogosWin\outros\GTA6\larp-amd\`.
+- **Dump organizado no NVMe:** `game_scarlett_master.exe` movido para dentro de `JogosWin\outros\GTA6\GTA6.Xbox.v1.0.2.1-CYBERLEEK\` (junto a `levels.rpf`, `audio.rpf`, `gameos.xvd` e `MicrosoftGame.Config`).
+- **Configuração e automação aplicadas para RX 6750 XT:**
+  - `data\7952987A\settings.ini`: `1920x1080`, `borderless = on`, `frame_rate = 60`, `language = pt-BR`, `upscaler = fsr`, `upscaler_mode = quality`, `texture_detail = full`, `frame_generation = off`, `antilag2 = on`, `motion_blur = off`.
+  - `launcher.ini`: perfil Xbox Series X (`x`), `perf_overlay = small`, `defer_lists = on`, `list_priority = above`, `unpack_threads = 6` (6C/12T), `cache_dir = default` (fica no próprio NVMe em `larp-amd\cache\`).
+  - `options.ini`: `pipeline_wait = 8` (reduz micro-engasgos ao dirigir), `gpu_debug = on`, `heap_first_lane = default`, `heap_nonuniform = default`, `no_live_quads = default`, `fg_proxy = off`, `record_priority = on`.
+  - **Scripts 1-clique criados em `larp-amd\`:**
+    - `Play-RX6750XT.cmd`: resolve dinamicamente o caminho absoluto Windows de `..\GTA6.Xbox.v1.0.2.1-CYBERLEEK` em `game-dir.txt` e inicia `series-x.cmd`.
+    - `Launcher-RX6750XT.cmd`: atualiza `game-dir.txt` e abre `launcher.cmd` (GUI).
+    - `Prepare-Shaders-RX6750XT.cmd`: atualiza `game-dir.txt` e pré-compila shaders/pipelines (`-PrepareShaders`).
+- **Toolchain local:** `git` instalado; `rustc`/`cargo` e Visual Studio Build Tools **não instalados** (usando release pré-compilada oficial).
 - **Monitoramento:** automação diária (`12:00 America/Sao_Paulo`) configurada e histórico salvo em `watch-log.md`.
 
 ---
 
 ## 03. Arquivos envolvidos
 
-### Arquitetura específica para AMD RDNA 2 (12 GB / Full HD)
+### Arquitetura atual (`iceboerg00/larp-amd` `4.7.3` — RX 6750 XT / Full HD)
 ```text
-[victory.toml (D:\victory-data)]  --> game_dir, cache_dir, data_dir (fora do C:\)
-        │
+[Play-RX6750XT.cmd]               --> Resolve game-dir.txt para ..\GTA6.Xbox.v1.0.2.1-CYBERLEEK
+        │                             e chama series-x.cmd (bin\launch2.ps1)
         ▼
-[Launcher Full HD AMD]            --> VICTORY_OUTPUT=1920x1080, VICTORY_RELAY=0 (RDNA 2),
-        │                             sem Frame Gen (fg_proxy=off), 6 workers (6C/12T)
+[launcher.ini + options.ini]      --> Xbox Series X (x), 6 DirectStorage workers,
+        │                             pipeline_wait=8, gpu_debug=on, heap_*=default (RDNA 2)
         ▼
-[victory-loader + victory-hle]    --> Mapeia PE32+ x64, DirectStorage (6 workers), saves
-        │
+[data\7952987A\settings.ini]      --> 1920x1080, FSR Quality, Texture Detail Full,
+        │                             Frame Gen OFF, Anti-Lag 2 ON, pt-BR
         ▼
-[victory-gpu (D3D12.X → D3D12)]   --> Residency <= 32 GB RAM + orçamento 12 GB VRAM
-        │                             (LEVELS_ON_DEMAND=1, CARD_BUFFERS_MB=1024)
-        ▼
-[victory-shader (DXIL SM 6.6)]    --> Compila/cacheia shaders RDNA 2 em D:\victory-data\cache
+[bin\larp.exe (D3D12.X → D3D12)]  --> Executa game_scarlett_master.exe no NVMe (JogosWin)
+        │                             e grava cache/saves/logs em larp-amd\{cache,data,logs}
 ```
 
-### Arquivos principais do projeto e monitoramento
-- Config e build: `Cargo.toml`, `rust-toolchain.toml` (`1.98.1`), `victory.example.toml`
-- Launchers base: `Play-VIctory.cmd`, `Play-VIctory-AMD.cmd`, `scripts/play.ps1`
-- GPU / Memória / Resolução:
-  - `crates/victory-gpu/src/host.rs` (controle de `VICTORY_RELAY` em RDNA 2)
-  - `crates/victory-gpu/src/residency.rs` (`limited_host_ram()` para `<= 32 GiB`)
-  - `crates/victory-gpu/src/shadow.rs` (`default_card_mb` / `VICTORY_CARD_BUFFERS_MB`)
-  - `crates/victory-gpu/src/pipeline/make.rs` (`VICTORY_PIPELINE_WORKERS`)
-  - `crates/victory-loader/src/resolution.rs` (`VICTORY_OUTPUT`, `VICTORY_RENDER_SCALE`)
-- Monitoramento:
+### Arquivos principais do setup e monitoramento
+- **Setup Windows (NVMe `JogosWin\outros\GTA6\larp-amd\`):**
+  - `Play-RX6750XT.cmd`, `Launcher-RX6750XT.cmd`, `Prepare-Shaders-RX6750XT.cmd`
+  - `launcher.cmd`, `series-x.cmd`, `bin\launch2.ps1`, `bin\launcher2.ps1`, `bin\larp.exe`
+  - `options.ini`, `launcher.ini`, `data\7952987A\settings.ini`, `game-dir.txt`
+- **Referência/fork local:** `C:\Users\marcos\Documents\JTeA6` (base legada `VIctory`, mantida para referência histórica e monitoramento)
+- **Monitoramento:**
   - `C:\Users\marcos\.gemini\config\sidecars\cool-fox-rx6750xt-watch\sidecar.json`
   - `C:\Users\marcos\.gemini\config\sidecars\cool-fox-rx6750xt-watch\watch-log.md`
 
 ---
 
-## 04. O que mudou
-1. **Fork criado e clonado:** `marquimRcc/JTeA6` em `C:\Users\marcos\Documents\JTeA6`.
-2. **Diagnóstico de hardware concluído:** validado suporte nativo D3D12 SM 6.6 + Mesh Shaders na RX 6750 XT, AVX2 no i5-12400F e proteção de 32 GB RAM.
-3. **Automação diária criada e migrada:** após o takedown do repo original, o monitoramento foi atualizado para acompanhar `portwatch-vi.xyz/data/community.json`, `larpcity/larp`, `iceboerg00/larp-amd` e `lobomfz/VIctory-xmem` (#267 / #119).
+## 04. O que mudou (12/12 → 13/12/2026)
+1. **Migração definitiva de plano para `iceboerg00/larp-amd` (`amd-4.7.3`):** substituindo referências antigas de `VIctory` (`victory.toml`, `VICTORY_RELAY=0`, `VICTORY_CARD_BUFFERS_MB`, `VICTORY_LEVELS_ON_DEMAND`) pelo modelo atual de `options.ini`, `launcher.ini`, `settings.ini` e `LARP_*`.
+2. **Correções nativas na `4.7.3` para RX 6000 e memória:**
+   - **Sombras escuras na RX 6000 (Issue #1117):** corrigidas nativamente na `4.7.3` (compute queue restaurada; não é mais necessário forçar `ASYNC_COMPUTE=1`).
+   - **Travamento no build inicial de pipelines (Issues #1140/#1142):** corrigido na `4.7.3` para PCs com pouca memória de commit livre.
+   - **Alerta de memória Windows (Issues #1116/#1149/#1151):** o launcher agora verifica se **RAM + Page File >= 56 GB**.
+3. **Instalação e automação concluídas no NVMe (`JogosWin`):** dump corrigido e `larp-amd-4.7.3` extraído e pré-configurado para 1-clique no Windows.
 
 ---
 
-## 05. O que deu errado e por quê
-- **Queda do `DoubleGhosty/cool_fox` (01/12/2026):** onda de 11 notificações DMCA da Take-Two tirou do ar `Marvisak/VIctory`, `fxceless/victory-fork`, `DoubleGhosty/cool_fox` e ~7.900 forks (`404`/`451`).
-- **Crash de ~1 min em RDNA 2 no Windows (`0x887A0007`):** os launchers `.cmd` forçavam `VICTORY_RELAY=2`, travando a fila secundária na RX 6750 XT. Contornado com `VICTORY_RELAY=0`.
-- **Gargalo de VRAM em 1440p e Frame Gen na AMD:** em 1440p a RX 6750 XT (12 GB) fica `VRAM-bound` (`iceboerg00/larp-amd#595`), e o FSR Frame Generation gera *flicker*/*ghosting* na swap chain AMD (`#595`, `larpcity/larp#3106`).
+## 05. O que deu errado / cuidados conhecidos
+- **Queda do `DoubleGhosty/cool_fox` (01/12/2026):** onda de DMCA da Take-Two tirou do ar `Marvisak/VIctory` e forks antigos.
+- **Page File pequeno no Windows:** com 32 GB de RAM, se o arquivo de paginação estiver fixo/baixo (RAM + Page File < 56 GB), a compilação inicial de shaders/pipelines pode falhar por falta de commit memory. Manter o Page File em **"Gerenciado pelo sistema"** (preferencialmente em disco com espaço, fora do `C:`).
+- **Gargalo de VRAM em 1440p e Frame Gen na AMD:** em 1440p a RX 6750 XT (12 GB) fica `VRAM-bound` (`#595`). Em 1080p mantém folga; caso teste FSR Frame Generation futuramente, desligar o **Anti-Lag global** no driver AMD Adrenalin e manter `fg_proxy = off` (`Frame generation pacing → larp`).
 
 ---
 
-## 06. Próximo passo
-1. **Escolher a build para testar em Full HD (1080p):** baixar a release pré-compilada do **`larpcity/larp`** (ou **`iceboerg00/larp-amd`** como alternativa dedicada AMD).
-2. **Configurar `victory.toml` fora do `C:\`:** apontar `game_dir` para o seu dump (`game_scarlett_master.exe`) e colocar `cache_dir` + `data_dir` em `D:\victory-data\` (poupando os `35,2 GB` do `C:\`).
-3. **Aplicar o perfil Full HD RX 6750 XT:** rodar em `1920x1080`, `VICTORY_RELAY=0`, `VICTORY_CARD_BUFFERS_MB=1024`, `VICTORY_LEVELS_ON_DEMAND=1`, `6` workers de DirectStorage e **Frame Generation desligado** (`fg_proxy = off`).
+## 06. Próximo passo (no Windows 11)
+1. **Confirmar Page File do Windows:** garantir que RAM + arquivo de paginação somam >= 56 GB (ou "Gerenciado pelo sistema" em drive com espaço).
+2. **Desligar Anti-Lag global no AMD Adrenalin** para o executável `bin\larp.exe`.
+3. **Executar a primeira compilação e teste:** dar duplo clique em **`Play-RX6750XT.cmd`** (ou **`Prepare-Shaders-RX6750XT.cmd`** se quiser compilar antes de abrir o jogo). A primeira compilação leva de **10 a 30 minutos**; os inícios seguintes levam segundos.
+4. **Validar em jogo:** usar `F9` para conferir FPS/VRAM e `F10` para ajustes finos. Se houver qualquer crash (`-2005270523`), manter `gpu_debug = on` e verificar `logs\play.log`.
