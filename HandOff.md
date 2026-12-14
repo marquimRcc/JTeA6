@@ -91,3 +91,18 @@ Montar e executar uma arquitetura específica para **AMD RDNA 2 (12 GB VRAM)** n
 2. **Desligar Anti-Lag global no AMD Adrenalin** para o executável `bin\larp.exe`.
 3. **Executar a primeira compilação e teste:** dar duplo clique em **`Play-RX6750XT.cmd`** (ou **`Prepare-Shaders-RX6750XT.cmd`** se quiser compilar antes de abrir o jogo). A primeira compilação leva de **10 a 30 minutos**; os inícios seguintes levam segundos.
 4. **Validar em jogo:** usar `F9` para conferir FPS/VRAM e `F10` para ajustes finos. Se houver qualquer crash (`-2005270523`), manter `gpu_debug = on` e verificar `logs\play.log`.
+
+---
+
+## 07. Plano para Linux (RegataOS)
+Quando migrar ou testar no **Linux (RegataOS)** com a **RX 6750 XT (12 GB, RDNA 2)**:
+
+1. **Priorizar `lobomfz/VIctory-xmem` (via `Xmemlauncher` / Proton):**
+   - No Linux (`RADV` + `vkd3d-proton`), o `VIctory-xmem` é o build mais maduro e estável para RDNA 2 (`28,0 FPS` médios no PortWatch Linux com apenas `0,06 crashes/h`, e `41,8 avg FPS` / `36,8 median FPS` documentados em RDNA 2 no commit `8939d9a` de `2026-12-12`).
+   - Usar **GE-Proton recente** e garantir **Resizable BAR (ReBAR)** ativo na BIOS.
+   - **Cuidados para 12 GB VRAM + i5-12400F (6C/12T):**
+     - Se usar o perfil `CONSOLE=series-s` para aliviar VRAM, manter saída em `1920x1080` (`2560x1440` é bloqueado nesse perfil — Issue `#1149`).
+     - Caso falte VRAM, usar `VICTORY_MIP_DROP=1`.
+     - Ficar atento ao possível gargalo de CPU 6C/12T na preparação de draw calls (`#1036`).
+2. **Alternativa secundária para menor consumo de VRAM:**
+   - Testar **`skuza-oss/vodka` (`v0.7.2+`)**, que no PortWatch consome ~`7,7 GB` de VRAM média e registra `30,0 FPS` no Linux (amostra menor: 5 relatos).
