@@ -56,3 +56,14 @@ Modelo salvo em [`scripts/linux/run.conf.rx6750xt.example`](../scripts/linux/run
   ```bash
   flatpak run --user io.github.tim_van_oudheusden.Xmemlauncher
   ```
+
+## 7. Registro de testes e logs (2026-12-15)
+Scripts de teste separados salvos em `scripts/linux/` (`test-1-series-s-fg.sh`, `test-2-xess-series-x.sh`, `test-3-xess-series-s.sh`):
+
+1. **Teste A — `CONSOLE=series-x` + `VICTORY_HW_RT=0` + `VICTORY_FSR=balanced` + `FG:DIRECT` (`play-20261215-113600.log`):**
+   - **Achado importante:** `VICTORY_HW_RT=0` não desliga o RT; ativa `software ray tracing fallback active`, mantendo a RX 6750 XT em `GPU 100% (49.7 ms)` / `~20.1 FPS` base (`VRAM 9.7/11.0 GB`, `XMEM 26% VRAM / 8.8 GB RAM`).
+   - **Frame Gen (`fg_direct`):** funcionou normalmente (`real=20~28` + `gen=20~28` → ~40–55 FPS na tela, custo `~0.8 ms`), mas `FSR4 balanced` renderizou em `1128x634` sem sharpening (`0.0`), deixando o visual borrado.
+2. **Teste B — `CONSOLE=series-x` + `VICTORY_PRESET=medium` + `VICTORY_HW_RT=1` + `VICTORY_XESS=quality` (`play-20261215-120140.log`):**
+   - **XeSS 2.0.2 (`./setup.sh xess`):** rodou estável (`10.000+` frames, `0` falhas) em `1280x720 -> 1920x1080` sem Frame Gen, mas o resultado visual/FPS em Series X ainda não ficou satisfatório.
+3. **Pendências para próxima rodada de testes:**
+   - Testar `test-1-series-s-fg.sh` (`CONSOLE=series-s` + `FSR quality` + `SHARPNESS=0.5` + `FG:DIRECT`) e `test-3-xess-series-s.sh` (`CONSOLE=series-s` + `XeSS quality`) para aliviar GPU/VRAM e subir o FPS base.
