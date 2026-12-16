@@ -106,3 +106,10 @@ Quando migrar ou testar no **Linux (RegataOS)** com a **RX 6750 XT (12 GB, RDNA 
      - Ficar atento ao possível gargalo de CPU 6C/12T na preparação de draw calls (`#1036`).
 2. **Alternativa secundária para menor consumo de VRAM:**
    - Testar **`skuza-oss/vodka` (`v0.7.2+`)**, que no PortWatch consome ~`7,7 GB` de VRAM média e registra `30,0 FPS` no Linux (amostra menor: 5 relatos).
+
+
+---
+
+## Regra de Operação e Testes (2026-12-16)
+- **Objetivo permanente:** **Sempre preservar intacto o que já temos e está funcionando** (`E:\outros\GTA6\larp-amd` `amd-4.7.3` e a branch `main` em `5b23e0a`) e testar novas configurações/versões **apenas em pastas e branches separadas** (ex.: `feat/win-rx6750xt-megafork-test`).
+- **Contexto:** `iceboerg00/larp-amd` no GitHub foi bloqueado por DMCA em `2026-12-16`; manter `E:\outros\GTA6\larp-amd` preservado como base estável.
