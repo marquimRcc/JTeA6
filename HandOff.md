@@ -106,3 +106,16 @@ Quando migrar ou testar no **Linux (RegataOS)** com a **RX 6750 XT (12 GB, RDNA 
      - Ficar atento ao possível gargalo de CPU 6C/12T na preparação de draw calls (`#1036`).
 2. **Alternativa secundária para menor consumo de VRAM:**
    - Testar **`skuza-oss/vodka` (`v0.7.2+`)**, que no PortWatch consome ~`7,7 GB` de VRAM média e registra `30,0 FPS` no Linux (amostra menor: 5 relatos).
+
+
+---
+
+## 09. Ambiente Isolado `vodka-rdna` `v1.4.2-pre.2` (2026-12-17)
+
+- **Branch:** `feat/win-rx6750xt-vodka-rdna-1.4.2-pre2` (criada a partir da `main` @ `5b23e0a`).
+- **Diretório isolado no NVMe:** `E:\outros\GTA6\vodka-rdna-1.4.2-pre.2\`
+  - **Build ID:** `e96d51c0de9f-20261217053740` (`SHA-256`: `da62e80220da6c3b6f1e3f709c777f9711fb2e9e846a7786b8edd4370b700e9f`).
+  - **Runtimes validados:** `shader-replace\` (OG VODKA `v0.7.7`, 182 arquivos), `D3D12\` (`1.620.2`), `fsr\` (`2.4.0`), `xess\` (`3.0.2`), `SDL3.dll` (`3.4.20`).
+  - **Isolamento portátil:** `LARP_DATA_DIR=E:\outros\GTA6\vodka-rdna-1.4.2-pre.2\data` e `LARP_CACHE_DIR=E:\outros\GTA6\vodka-rdna-1.4.2-pre.2\cache` (`packfiles` `cache-v06`).
+  - **Saves:** copiados de `vodka-rdna-1.4.1-pre.4\data\7952987A\saves` com verificação `SHA-256` (`0` divergências); `larp-amd` e `vodka-rdna-1.4.1-pre.4` permanecem intactos.
+  - **Atalho na Área de Trabalho:** `GTA6 - RX6750XT (Vodka-RDNA 1.4.2-pre2).lnk` → `Play-VodkaRDNA-RX6750XT.cmd` (`2560x1440`, `series-x`).
