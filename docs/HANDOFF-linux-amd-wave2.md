@@ -72,3 +72,34 @@ avg **36.0 FPS**, 1% low **4.4**, 0.1% low **1.34**, VRAM 15.6/16 GiB + 2.1 GiB 
 - **No GitHub Actions**: do not create or trigger `.github/workflows` runs; build & release artifacts locally (`appimagetool`, `gh release`).
 - Never run builds or heavy work during a benchmark; always warn the user before one.
 - Talk to the user in Hungarian.
+
+## Local RDNA2 Tier 2 (RX 6750 XT 12 GB) Diagnostics — 2026-12-18
+
+Detailed log and timeline: [`docs/NOTES-RDNA2-TUNING.md`](NOTES-RDNA2-TUNING.md).
+
+### Test environment
+- GPU: AMD Radeon RX 6750 XT 12 GB (RDNA2 / Navi 22, `0x73df`, Tier 2, ReBAR active)
+- OS / Kernel: RegataOS 26, kernel `7.0.10-lp160.20-default`
+- Graphics stack: Mesa `26.3.1` (tested patched and vanilla), `GE-Proton11-19-x86_64` (`vkd3d-proton v3.2-1-g91320c71a`), `RadeonVI v0.8.7` (`v0.8.8` repo)
+
+### Confirmed facts
+- **Kernel failure signature (5/5 crashes on Mesa `26.3.1` vanilla):** Pure `amdgpu: ring gfx_0.0.0 timeout, signaled seq=N, emitted seq=N+2` on `Process main / thread vkd3d_queue` -> `Ring gfx_0.0.0 reset failed` -> `MODE1 reset` -> `VRAM is lost due to GPU reset!`. Zero `GPUVM fault`, `VM_L2`, `SDMA`, `SMU error`, or `PCIe AER` events.
+- **Shader hang signature (`17:01:34`):** Telemetry at hang recorded **`busy=99%`, `mem=0%`**, `PPT 87 W`, `edge 49 C` — characteristic of a GPU shader infinite loop rather than VRAM exhaustion or thermal throttling.
+- **X11 vs Wayland recovery:** Under X11 (`default.desktop` autologin), `MODE1 reset` causes VRAM loss and `Xorg SIGABRT` (`libgallium`), freezing the entire desktop. Under Wayland, the desktop survived `GPU reset(1)`.
+- **vkd3d `breadcrumbs` vs `fault`:** `VKD3D_CONFIG_EXTRA=fault` changes `interface_key` and slows pipeline compilation ~50x; `breadcrumbs` alone reuses the existing cache (`~17 s`) and successfully captured the hanging submission (`32063`, prior to RT, containing `43fc2af1f70920f1`, `59b1ba494f18c894`, `c10e7d95d8266d2a`).
+- **Comparative baseline on the same GPU:** `VIctory-xmem` ran ~37 min in-world (`VICTORY_HW_RT=1`, `UMU-Proton-11.0-2e`, custom `vkd3d-proton`) with 0 errors/crashes; `RadeonVI v0.8.7` with `LARP_RT=off` ran 9 min without crashing (closed manually due to broken shadows).
+
+### Discarded causes on RadeonVI v0.8.7 (all still hit `ring gfx_0.0.0 timeout`)
+- Mesa `26.1.3` vs `26.3.1` patched vs `26.3.1` vanilla
+- `VariableRefresh=true`, X11 vs Wayland, `GPU DPM` `high` vs `auto`, `gamemode`, DPMS/PowerDevil
+- `FG 2x` vs `off`, `draw_scale`, temperature/VRAM pressure
+- `LARP_HEAP_DIRECT` (`0` vs `1`), `LARP_ASYNC_COMPUTE`, `LARP_FSR_SWAPCHAIN`, `LARP_VKD3D_HEAP_ROBUSTNESS`
+- `LARP_AMD_GRAPHICS_REPLACE=0` + `LARP_ALIAS_SHARE=0` (hung 5 s after entering 3D world)
+- `LARP_NO_LIVE_QUADS=1` (entered world at 24–27 fps, ~9,500 draws/frame, froze at `17:22:59`)
+- `RADV_DEBUG=syncshaders`
+
+### Next steps when resuming
+1. Switch session to **Wayland** during tests so `MODE1 reset` no longer kills the desktop (`Xorg SIGABRT`).
+2. Test **`GE-Proton11-18`** (author's validated Proton / `vkd3d-proton` version) vs `GE-Proton11-19` (`vkd3d-proton v3.2-1`).
+3. Test **`LARP_RT=off`** vs **`LARP_SHADER_OPT=0`** / `15615` to isolate RT/shader-opt contribution on RDNA2 Tier 2.
+4. Capture `/sys/class/drm/card0/device/devcoredump/data` immediately after a Wayland-survived `GPU reset(1)` to pinpoint the exact hanging wave/shader PC.
