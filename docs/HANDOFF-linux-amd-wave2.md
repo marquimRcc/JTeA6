@@ -99,7 +99,8 @@ Detailed log and timeline: [`docs/NOTES-RDNA2-TUNING.md`](NOTES-RDNA2-TUNING.md)
 - `RADV_DEBUG=syncshaders`
 
 ### Next steps when resuming
-1. Switch session to **Wayland** during tests so `MODE1 reset` no longer kills the desktop (`Xorg SIGABRT`).
-2. Test **`GE-Proton11-18`** (author's validated Proton / `vkd3d-proton` version) vs `GE-Proton11-19` (`vkd3d-proton v3.2-1`).
-3. Test **`LARP_RT=off`** vs **`LARP_SHADER_OPT=0`** / `15615` to isolate RT/shader-opt contribution on RDNA2 Tier 2.
-4. Capture `/sys/class/drm/card0/device/devcoredump/data` immediately after a Wayland-survived `GPU reset(1)` to pinpoint the exact hanging wave/shader PC.
+1. **Validate `VIctory-xmem` at `2560x1440` under Wayland:** `cd /home/marcos/GTA6/VIctory-xmem && ./run.sh play VICTORY_OUTPUT=2560x1440` (already ran ~37 min on 15/12 with `0` crashes) to confirm zero foliage white-flicker.
+2. **If continuing on `RadeonVI`:**
+   - Keep `LARP_BARRIER_PFP_SYNC=1` (disabling it caused a ~6 min regression hang in `BatchCull`/`ExecuteIndirect`), `LARP_RT_WHOLE=1`, `LARP_RT_FAST_TRACE=0`, `LARP_RT_COPY_SRV=0`, `VKD3D_CONFIG_EXTRA=no_descriptor_heap`.
+   - Do **not** use `LARP_KILLS_GO_ON=all` on RX 6000 (triggered `0x887A0005` at ~8 min with `59b1ba494f18c894` in flight).
+   - Test `LARP_SEND_AS_PREPARED=0` for long-session stability, and port `HDR_CLAMP` (`±65024` on `R11G11B10_FLOAT`) + `PLACED_BY_VIEW` (`CS_Tree_BatchCull`) from `VIctory-xmem` to fix the residual white foliage/bush flickering.

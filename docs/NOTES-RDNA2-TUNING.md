@@ -111,12 +111,25 @@ Script completo com preparação automática (sem precisar de `sudo` manual) e v
 
 ### Evidências comparativas na mesma RX 6750 XT
 - **`VIctory-xmem` (este mesmo Linux, kernel `7.0.10`, em `15/12`):** ~37 min no mundo 3D com `VICTORY_HW_RT=1`, `UMU-Proton-11.0-2e` e `vkd3d-proton` custom → **0 erros, 0 travamentos, desligamento limpo**.
-- **`RadeonVI v0.8.7` com `LARP_RT=off`:** 9 min contínuos sem travar (fechado manualmente porque sombras ficam quebradas sem RT).
+- **`RadeonVI v0.8.7` com `LARP_RT=off`:** estável sem travar (porém sombras pretas e iluminação estourada sem os 14 shaders `RT-HOST`).
 
-### Próximos passos prioritários ao retomar
-1. **Validar `VIctory-xmem` em `144 Hz`:** rodar `cd /home/marcos/GTA6/VIctory-xmem && ./run.sh play` por 15–20 min para confirmar estabilidade total e ausência de piscar nas árvores na mesma GPU/kernel.
-2. **Se continuar investigando o `RadeonVI`:**
-   - Testar trocar o `vkd3d-proton` (`VKD3D_DLL_DIR` apontando para o `vkd3d-proton` do `UMU-Proton-11.0-2e` ou `GE-Proton11-18`, isolando o `vkd3d-proton v3.2-1` do `GE-Proton11-19` — lembrando que o autor do RadeonVI testou em `GE-Proton11-18` + `Mesa 26.3.2`).
-   - Atualizar `vodka.exe` de `v0.8.7` → `v0.8.8` (já presente em `/home/marcos/GTA6/RadeonVI/repo`).
-   - Rodar em **Plasma (Wayland)** para sobreviver a GPU resets e capturar `/sys/class/drm/card0/device/devcoredump/data` com `sudo cp` logo após um reset.
-   - Testar limitar o teto de `sclk` da RX 6750 XT (~`2400 MHz` vs pico de `2630 MHz`) caso o `VIctory-xmem` também venha a travar.
+### 6. Solução Validada à Noite (18/12) — Estabilização do Ray Tracing + Análise de Foliage Flickering
+- **Análise do `last-devcoredump.bin` (5,9 MB):**
+  - `mmGCVM_L2_PROTECTION_FAULT_STATUS = 0x0` (`UTCL2_BUSY=0`, `EA_BUSY=0`, `SDMA` em dia).
+  - Hang puro no pipeline gráfico dentro de `IB2` com `SE0` e `SE1` idênticos (`0x2b000014`: `GE_BUSY + PA_BUSY + SC_BUSY + SPI_BUSY + TA_BUSY + TCP_BUSY`, `CB_CLEAN=1`, `DB_CLEAN=0`).
+- **Descartados adicionais:** `LARP_SHADER_OPT=0`, `VKD3D_CONFIG_EXTRA=no_descriptor_heap` isolado e `LARP_AMD_GRAPHICS_REPLACE=0`.
+- **Combinação que estabilizou o jogo com RT ligado, FPS e imagem normais (gravada em `engine/linux.env`):**
+  - `export VKD3D_CONFIG_EXTRA=no_descriptor_heap`
+  - `export LARP_RT_WHOLE=1` (desativa `sparse residency` nos buffers de estrutura BVH e pool de posições do RT)
+  - `export LARP_RT_FAST_TRACE=0` (desativa `PREFER_FAST_TRACE` nas BVHs)
+  - `export LARP_RT_COPY_SRV=0` (usa `d3dcompiler_47.dll` nativo de 4,3 MB)
+  - `export LARP_BARRIER_PFP_SYNC=1` (**obrigatório** no Mesa 26.3+ RADV: com `=0`, causou regressão e hang após ~6 min em `test-community-flicker.log` na `submission 92128` por leitura de `ExecuteIndirect` antes do flush do `BatchCull`)
+  - Sessão **Plasma (Wayland)** ativa (evita congelamento de desktop caso ocorra `MODE1 reset` — o jogo apenas congela ~7 s e fecha).
+- **Testes adicionais descartados à noite (18/12):**
+  - `LARP_MIP_BIAS=0` (`test-mipbias0.log`): estável, mas arbustos/árvores continuam piscando branco.
+  - `LARP_LIGHTING_SPLIT=0 LARP_P11_SPLIT=0 LARP_TITLE_LEVEL_BIAS=0 LARP_MIP_BIAS=0` (`test-community-flicker.log`): arbustos continuaram piscando.
+  - `LARP_KILLS_GO_ON=all` (`test-killsgoon.log`): rodou ~8 min, mas voltou a dar `0x887A0005` (`59b1ba494f18c894` da lista `RDNA_DISCARD_PROGRAMS` estava em voo na `submission 124920`) e arbustos continuaram piscando.
+- **Foliage Flickering / Shimmering residual (árvores e arbustos menores piscando branco intermitente) + próximos passos:**
+  - Fenômeno conhecido como **Foliage Flickering / Temporal Shimmering** (*HDR Overflow `+Inf` Fireflies* acima de `65024` em `R11G11B10_FLOAT` + *Alpha-Test / Dither Stipple Temporal Flicker* no FSR/FG + *GPU Batch-Culling Flicker*).
+  - Causa identificada no código: o `VIctory-xmem` possui o passe *Stage 2 anti-flicker* (`VICTORY_HDR_CLAMP` em `±65024` e `VICTORY_PLACED_BY_VIEW` para `CS_Tree_BatchCull`), além de RT BVH64 nativo, ausentes no `RadeonVI v0.8.7`.
+  - **Ao retomar:** (1) testar `cd /home/marcos/GTA6/VIctory-xmem && ./run.sh play VICTORY_OUTPUT=2560x1440` para confirmar ausência do flicker nos arbustos; (2) se quiser corrigir no `RadeonVI`, testar `LARP_SEND_AS_PREPARED=0` para estabilidade e portar `VICTORY_HDR_CLAMP` + `VICTORY_PLACED_BY_VIEW` para `repo`.
