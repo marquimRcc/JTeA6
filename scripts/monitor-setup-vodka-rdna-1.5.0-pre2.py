@@ -423,7 +423,7 @@ def write_portable_configs() -> None:
         'set "LARP_DATA_DIR=%ROOT%\\data"\r\n'
         'set "LARP_CACHE_DIR=%ROOT%\\cache"\r\n'
         'set "LARP_SHADER_REPLACE=%ROOT%\\shader-replace"\r\n'
-        '"%ROOT%\\vodka.exe" prepare-shaders "%LARP_GAME_DIR%\\game_scarlett_master.exe" --console series-s\r\n'
+        '"%ROOT%\\vodka.exe" prepare-shaders --pipelines "%LARP_GAME_DIR%"\r\n'
         "pause\r\n",
         encoding="ascii",
     )
@@ -528,13 +528,18 @@ def run_prepare_shaders_async() -> None:
         return
 
     def _worker():
+        import re
+        t_sh = time.time()
         try:
             with lock:
                 state["shader_job"] = "running"
                 state["status"] = "compiling_shaders"
-                state["current_step_title"] = "⚡ Pré-Compilando Shaders (prepare-shaders)"
-                state["current_sub_progress"] = "Compilando cache VSH5/DXIL em segundo plano..."
-            add_log("Iniciando vodka.exe prepare-shaders (--console series-s)...")
+                state["percent"] = 0.0
+                state["start_time"] = t_sh
+                state["end_time"] = None
+                state["current_step_title"] = "⚡ Pré-Compilando Shaders & Pipelines (prepare-shaders)"
+                state["current_sub_progress"] = "Varrendo contêineres VSH5/DXIL em segundo plano..."
+            add_log("Iniciando vodka.exe prepare-shaders --pipelines ...")
             env = os.environ.copy()
             env["LARP_GAME_DIR"] = str(GAME_DIR)
             env["LARP_DATA_DIR"] = str(INSTALL_ROOT / "data")
@@ -544,9 +549,8 @@ def run_prepare_shaders_async() -> None:
                 [
                     str(INSTALL_ROOT / "vodka.exe"),
                     "prepare-shaders",
-                    str(GAME_DIR / "game_scarlett_master.exe"),
-                    "--console",
-                    "series-s",
+                    "--pipelines",
+                    str(GAME_DIR),
                 ],
                 env=env,
                 stdout=subprocess.PIPE,
@@ -557,17 +561,27 @@ def run_prepare_shaders_async() -> None:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             assert proc.stdout is not None
+            pct_val = 2.0
             for raw in proc.stdout:
                 ln = raw.strip()
                 if ln:
-                    update_progress(100.0, ln[:115])
+                    m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", ln)
+                    m_frac = re.search(r"\b(\d+)\s*/\s*(\d+)\b", ln)
+                    if m_pct:
+                        pct_val = min(99.9, max(pct_val, float(m_pct.group(1))))
+                    elif m_frac and int(m_frac.group(2)) > 0:
+                        pct_val = min(99.9, (int(m_frac.group(1)) / int(m_frac.group(2))) * 100.0)
+                    update_progress(pct_val, ln[:120])
                     add_log(f"[shaders] {ln}")
             rc = proc.wait()
             with lock:
                 state["shader_job"] = "done" if rc == 0 else "error"
                 state["status"] = "completed" if rc == 0 else "error"
+                state["percent"] = 100.0 if rc == 0 else pct_val
+                state["end_time"] = time.time()
+                state["elapsed_seconds"] = state["end_time"] - t_sh
                 state["current_step_title"] = (
-                    "✓ Shaders Pré-Compilados + Ambiente Pronto!"
+                    "✓ Shaders Pré-Compilados + Ambiente 100% Pronto!"
                     if rc == 0
                     else f"Erro em prepare-shaders (código {rc})"
                 )
@@ -803,6 +817,7 @@ HTML_PAGE = """<!DOCTYPE html>
           document.getElementById('footer-status').textContent = 'Falha — verifique o log acima';
           document.getElementById('footer-status').className = 'text-red-400 font-bold';
           document.getElementById('header-pulse').className = 'inline-block w-3 h-3 rounded-full bg-red-500';
+          if (d.shader_job === 'error') btnShaders.classList.remove('hidden');
         }
       } catch (e) {}
     }
@@ -900,6 +915,7 @@ class StatusHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     no_browser = "--no-browser" in sys.argv
+    auto_shaders = "--auto-shaders" in sys.argv
     server = ThreadingHTTPServer((HOST, PORT), StatusHandler)
     srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
     srv_thread.start()
@@ -910,7 +926,12 @@ def main() -> None:
         except Exception:
             pass
 
-    worker = threading.Thread(target=execute_pipeline, daemon=True)
+    def _boot():
+        execute_pipeline()
+        if auto_shaders and state["status"] == "completed":
+            run_prepare_shaders_async()
+
+    worker = threading.Thread(target=_boot, daemon=True)
     worker.start()
 
     # Auto-encerra após 2 horas de ociosidade para não deixar processo órfão
