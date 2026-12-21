@@ -106,3 +106,14 @@ Quando migrar ou testar no **Linux (RegataOS)** com a **RX 6750 XT (12 GB, RDNA 
      - Ficar atento ao possível gargalo de CPU 6C/12T na preparação de draw calls (`#1036`).
 2. **Alternativa secundária para menor consumo de VRAM:**
    - Testar **`skuza-oss/vodka` (`v0.7.2+`)**, que no PortWatch consome ~`7,7 GB` de VRAM média e registra `30,0 FPS` no Linux (amostra menor: 5 relatos).
+
+
+---
+
+## 08. Provisionamento Autônomo `vodka-rdna` `v1.5.0-pre.2` via Pipeline Monitor (2026-12-21)
+
+- **Regra permanente de operação:** preservar 100% intactos `E:\outros\GTA6\larp-amd` (`amd-4.7.3`) e a branch `main`; toda nova versão roda em pasta e branch próprias.
+- **Branch:** `feat/win-rx6750xt-vodka-rdna-1.5.0-pre2` (a partir da `main` @ `5b23e0a`).
+- **App autônomo fora do chat (`pipeline-monitor`):** `scripts/monitor-setup-vodka-rdna-1.5.0-pre2.py`
+  - Roda de forma independente em `http://127.0.0.1:8765` (Python stdlib, zero consumo de tokens no chat).
+  - Baixa e valida via SHA-256 tanto `vodka-rdna-win64.zip` (`48b19a0a...`) quanto `vodka-nr-win64.zip` (`858f34cd...`), instala runtimes AMD (`Shaders`, `D3D12`, `FSR`, `XeSS`, `SDL3`), isola `data/` e `cache/` em `E:\outros\GTA6\vodka-rdna-1.5.0-pre.2\`, faz backup e sincroniza os saves mais recentes (`2026-12-20 14:42:18`) com verificação SHA-256 e cria o atalho `GTA6 - RX6750XT (Vodka-RDNA 1.5.0-pre2).lnk` (`2560x1440`, `series-s`, `FSR Quality` + `Sharpening 0.3`).
