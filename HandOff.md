@@ -117,3 +117,10 @@ Quando migrar ou testar no **Linux (RegataOS)** com a **RX 6750 XT (12 GB, RDNA 
 - **App autônomo fora do chat (`pipeline-monitor`):** `scripts/monitor-setup-vodka-rdna-1.5.0-pre4-1.py` (`http://127.0.0.1:8765`)
   - Baixa `vodka-rdna-win64.zip` (`v1.5.0-pre.4.1`) direto de `git.gtahub.st` e valida `SHA-256` (`751959842f48141bd405df05f172b41517d0d30c1a6dd350fd8d427e92eabd51`).
   - Instala runtimes AMD e shaders de substituição `VODKA 0.9.0` via `git.gtahub.st`, isola `data/` e `cache/` em `E:\outros\GTA6\vodka-rdna-1.5.0-pre.4.1\`, faz backup e sincroniza o save mais recente (`2026-12-24 20:44:15`) com validação `SHA-256`, cria o atalho `GTA6 - RX6750XT (Vodka-RDNA 1.5.0-pre4.1).lnk` (`2560x1440`, `series-s`, `FSR Quality` + `Sharpening 0.3`) e executa `vodka.exe prepare-shaders --pipelines` automaticamente na Etapa 8.
+
+### Correção aplicada (2026-12-25 16:20) — listras horizontais nas sombras
+- **Causa:** pack `shader-replace` do VODKA `v0.9.0` usa tiles de sombra de 9 bits; a `pre.4.1` ainda lê 8 bits (Issues `#32`, `#39`, `#40` em `git.gtahub.st/VGLALALA/vodka-rdna`).
+- **Correção:** pack `v0.8.1` (182 arquivos, SHA-256 validado, 0 divergências) copiado de `vodka-rdna-1.5.0-pre.2` para `vodka-rdna-1.5.0-pre.4.1\shader-replace`.
+- **Backups (nada apagado):** `shader-replace.v0.9.0-bak-20261225-162019`, `shader-pack-manifest.v0.9.0-bak-20261225-162019.json` e `cache.v0.9.0-bak-20261225-162019`.
+- **Cuidado:** no `vodka-launcher.exe` não usar "Install runtimes automatically", senão ele baixa o pack `0.9.0` de novo. O atalho `.cmd` não baixa nada.
+- Quando sair build com o PR `#32` (suporte a 8 e 9 bits), pode voltar ao pack `0.9.x`.
